@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Checklist</title>
+<style>
+  :root{
+    --bg:#0b0c10;
+    --ink:rgba(232,233,239,.92);
+    --muted:rgba(232,233,239,.58);
+    --accent:#8b8bff;
+    --danger:#ef4444;
+    --ok:#22c55e;
+    --line:rgba(255,255,255,.10);
+    --surface:#11131a;
+    --surface-2:#0f1117;
+    --radius:12px;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:Tahoma, Arial, sans-serif;
+    color:var(--ink);
+    background:var(--bg);
+    line-height:1.35;
+    padding-bottom:5px;
+  }
+
+  header{position:sticky; top:0; z-index:10; background:var(--bg); border-bottom:1px solid var(--line)}
+  header .wrap{max-width:1000px; margin:0 auto; padding:16px 12px 18px}
+  header h1{display:none !important}
+
+  main{max-width:1000px; margin:16px auto; padding:0 12px 5px}
+
+  .tabs{display:flex; width:100%; gap:0 !important; margin:0 0 10px}
+  .tab{
+    flex:1;
+    text-align:center;
+    background:transparent;
+    border:0;
+    padding:8px 0;
+    border-radius:0;
+    cursor:pointer;
+    opacity:.78;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    font-size:12px;
+    font-weight:400;
+  }
+  .tab:hover{opacity:.9}
+  .tab[aria-selected="true"]{opacity:1; position:relative}
+  .tab[aria-selected="true"]::after{
+    content:"";
+    position:absolute;
+    left:0; right:0; bottom:-2px;
+    height:2px;
+    background:var(--accent);
+  }
+
+  .toolbar{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center; margin-top:0}
+
+  button{
+    background:transparent;
+    color:var(--ink);
+    border:1px solid var(--line);
+    padding:8px 12px;
+    border-radius:10px;
+    font-weight:400;
+    cursor:pointer;
+  }
+  button:hover{border-color:rgba(255,255,255,.18)}
+  button[disabled]{opacity:.45; cursor:not-allowed}
+
+  #btn-add.primary{
+    background:transparent !important;
+    color:var(--ink) !important;
+    border-color:var(--line) !important;
+    padding:8px 12px !important;
+    font-size:12px !important;
+    line-height:1 !important;
+    height:34px !important;
+    font-weight:400 !important;
+  }
+
+  button.primary{background:var(--accent); color:#0b0c10; border-color:transparent}
+  button.danger{background:transparent; border-color:rgba(239,68,68,.45); color:rgba(255,178,178,.92)}
+
+  button.ok{
+    background:transparent;
+    border-color:var(--ok);
+    color:var(--ok);
+  }
+  button.ok:hover{border-color:rgba(34,197,94,.85)}
+
+  /* STEP 1: stato pulsanti (backup/allegati) */
+  button.status-ok{ border-color: rgba(34,197,94,.95) !important; }
+  button.status-bad{ border-color: rgba(239,68,68,.85) !important; }
+  button.status-ok:hover{ border-color: rgba(34,197,94,1) !important; }
+  button.status-bad:hover{ border-color: rgba(239,68,68,1) !important; }
+
+  /* Search: icon button that expands on focus */
+  #section-search{
+    width:34px;
+    height:34px;
+    padding:0;
+    background:transparent;
+    border:1px solid var(--line);
+    border-radius:10px;
+    color:transparent;
+    caret-color:transparent;
+    cursor:pointer;
+    background-repeat:no-repeat;
+    background-position:center;
+    background-size:16px 16px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8e9ef' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E");
+    transition:width .12s ease, padding .12s ease, border-color .12s ease;
+  }
+  #section-search::placeholder{color:transparent}
+  #section-search:focus{
+    width:220px;
+    padding:8px 12px;
+    color:var(--ink);
+    caret-color:var(--ink);
+    background-image:none;
+    cursor:text;
+  }
+  #section-search:focus::placeholder{color:var(--muted)}
+
+  /* STEP 2: ricerca “pinnata” aperta anche senza focus */
+  #section-search.search-open{
+    width:220px;
+    padding:8px 12px;
+    color:var(--ink);
+    caret-color:var(--ink);
+    background-image:none;
+    cursor:text;
+  }
+  #section-search.search-open::placeholder{color:var(--muted)}
+
+  input,select,textarea{
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    box-shadow:none;
+    color:var(--ink);
+    caret-color:var(--ink);
+    border-radius:10px;
+    padding:8px 12px;
+    font-family:Tahoma, Arial, sans-serif;
+    font-weight:400;
+  }
+  input::placeholder, textarea::placeholder{color:var(--muted)}
+
+  .section{display:none}
+  .section.active{display:block}
+  .section-head{display:none !important}
+
+  .actions select{
+    appearance:none;
+    background:transparent;
+    color:var(--ink);
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:6px 28px 6px 10px;
+    font-size:12px;
+    font-family:Tahoma, Arial, sans-serif;
+    cursor:pointer;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8e9ef' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:right 8px center;
+    background-size:14px 14px;
+  }
+  .actions select:hover{border-color:rgba(255,255,255,.18)}
+
+  .tasks{display:flex; flex-direction:column; gap:10px; margin:0 auto 48px; max-width:1000px}
+  .task-row{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:14px 16px;
+    gap:4px;
+    overflow:hidden;
+  }
+  .task-top{display:flex; justify-content:space-between; align-items:flex-start; gap:6px; margin-bottom:0; position:relative}
+  .task-title{font-weight:400; font-size:16px; letter-spacing:.1px; padding-right:140px}
+  .badge{
+    padding:0;
+    border-radius:0;
+    font-size:12px;
+    font-weight:400;
+    color:rgba(232,233,239,.88);
+    border:none;
+    background:transparent;
+    box-shadow:none;
+    white-space:nowrap;
+  }
+  .desc{font-size:13px; color:rgba(232,233,239,.78); white-space:pre-wrap; line-height:1.45; margin-top:0}
+  .subtasks{display:flex; flex-direction:column; gap:4px; margin-top:4px}
+  .subtasks label{display:flex; gap:6px; font-size:13px; color:rgba(232,233,239,.88); line-height:1.45; font-weight:400}
+  .subtasks input[type="checkbox"]{margin-top:2px}
+  .task-row ul.sublist, .task-row ul, .task-row ul li{font-size:13px; color:rgba(232,233,239,.88); line-height:1.45}
+  .task-row ul{margin:6px 0 0 18px; padding:0}
+  .meta{font-size:12px; color:var(--muted)}
+  .progress{height:7px; background:rgba(255,255,255,.06); border-radius:999px; overflow:hidden; border:1px solid var(--line)}
+  .bar{height:100%; background:var(--accent)}
+  .actions{display:flex; gap:6px; flex-wrap:wrap; margin-top:4px}
+  .actions button{font-size:12px; padding:6px 10px; border-radius:999px}
+
+  .attach-panel{
+    margin-top:8px;
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:10px;
+    background:var(--surface-2);
+    display:none;
+  }
+  .attach-panel.open{display:block}
+  .attach-panel-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    margin-bottom:8px;
+  }
+  .attach-panel-title{
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    font-size:12px;
+    color:var(--muted);
+  }
+  .attach-mini-list{display:flex; flex-direction:column; gap:8px}
+  .attach-mini-item{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    padding:8px 10px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:transparent;
+  }
+  .attach-mini-left{min-width:0; display:flex; flex-direction:column; gap:2px}
+  .attach-mini-name{
+    font-size:13px;
+    color:rgba(232,233,239,.92);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    max-width:520px;
+  }
+  .attach-mini-meta{font-size:12px; color:var(--muted)}
+  .attach-mini-actions{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end}
+  .attach-mini-actions button{font-size:12px; padding:6px 10px; border-radius:999px}
+
+  .storico-meta{display:flex; flex-direction:column; align-items:flex-end; gap:4px; margin-top:0; position:absolute; right:0; top:0}
+  .storico-actions{display:flex; gap:10px; align-items:center}
+  .storico-delete,
+  .storico-move{
+    background:transparent;
+    border:none;
+    padding:0;
+    font-size:14px;
+    line-height:1;
+    cursor:pointer;
+  }
+  .storico-delete{color:var(--danger)}
+  .storico-move{color:var(--ink); opacity:1}
+  .storico-move:hover{color:var(--ink)}
+
+  .report-toolbar{display:flex; gap:8px; margin:0 0 10px; align-items:center; flex-wrap:wrap; max-width:1000px}
+  .report{display:flex; flex-direction:column; gap:14px; max-width:1000px; margin:0 auto 24px}
+  .report-block{position:relative; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); overflow:hidden}
+  .report-head{display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line); cursor:pointer; user-select:none; font-weight:400}
+  .report-head .chev{margin-left:auto; opacity:.85}
+  .report-bar{width:8px; align-self:stretch; background:rgba(255,255,255,.12)}
+  .report-body{padding:6px 10px}
+  .report-block.collapsed .report-body{display:none}
+  .report-head > div{ text-transform:uppercase; letter-spacing:.08em; }
+  .report-line{margin:4px 0; padding:4px 0 6px; border-bottom:1px solid var(--line)}
+  .report-line:last-child{border-bottom:none}
+  .report-title{font-weight:400}
+  .report-desc{margin:4px 0 0; color:rgba(232,233,239,.78); white-space:pre-wrap}
+  .report-sub{margin:6px 0 0 18px; padding:0}
+  .report-sub li{margin:2px 0; font-size:13px; color:rgba(232,233,239,.88)}
+  .count{opacity:.85; font-weight:400}
+
+  body.modal-open{overflow:hidden}
+  .modal{position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:1000}
+  .modal.open{display:flex}
+  .backdrop{position:absolute; inset:0; background:rgba(0,0,0,.72)}
+  .dialog{
+    position:relative;
+    background:var(--surface);
+    color:var(--ink);
+    width:min(560px,94vw);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:18px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    max-height:90vh;
+    overflow:auto;
+  }
+  .dialog h2{display:none !important}
+  .field{display:flex; flex-direction:column; gap:6px}
+  .row{display:flex; gap:8px; align-items:center}
+  .row input[type="text"]{flex:1}
+  .dialog .actions{display:flex; gap:8px; justify-content:flex-end; margin-top:6px}
+  .muted{color:var(--muted)}
+  .dialog input[type="text"], .dialog textarea, .dialog select{padding:10px 14px}
+  #btn-save.primary{background:transparent !important; color:var(--ok) !important; border:1px solid var(--ok) !important}
+  .row button.danger{padding:4px 6px !important; font-size:11px !important; line-height:1 !important}
+
+  .attach-wrap{
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:12px;
+    background:var(--surface-2);
+  }
+  .attach-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .attach-head .title{
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    font-size:12px;
+    color:var(--muted);
+  }
+  .attach-list{display:flex; flex-direction:column; gap:8px}
+  .attach-item{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:8px 10px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:transparent;
+  }
+  .attach-left{display:flex; flex-direction:column; gap:2px; min-width:0}
+  .attach-name{
+    font-size:13px;
+    color:rgba(232,233,239,.92);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    max-width:360px;
+  }
+  .attach-meta{font-size:12px; color:var(--muted)}
+  .attach-actions{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end}
+  .attach-actions button{font-size:12px; padding:6px 10px; border-radius:999px}
+
+  #print-area{display:none}
+
+  button:focus-visible, .tab:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{
+    outline:2px solid rgba(139,139,255,.55);
+    outline-offset:2px;
+  }
+
+  @media (max-width: 520px){
+    header .wrap{padding:14px 10px 16px}
+    .toolbar{flex-direction:column; align-items:stretch}
+    .toolbar > div{width:100%}
+    main{padding:0 10px}
+    .task-row{padding:12px 14px}
+    .actions button{font-size:11px; padding:6px 10px}
+    .attach-mini-name{max-width:240px}
+    .attach-name{max-width:240px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Checklist</h1>
+    <nav class="tabs">
+      <button class="tab" data-tab="offerte" aria-selected="true">Offerte</button>
+      <button class="tab" data-tab="progetti">Progetti</button>
+      <button class="tab" data-tab="vario">Vario</button>
+      <button class="tab" data-tab="note">Note</button>
+      <button class="tab" data-tab="davedere">Da vedere</button>
+      <button class="tab" data-tab="inattesa">In attesa</button>
+      <button class="tab" data-tab="resoconto">Resoconto</button>
+      <button class="tab" data-tab="storico">Storico</button>
+    </nav>
+    <div class="toolbar">
+      <div>
+        <button id="btn-add" class="primary" title="Nuova task">➕ Nuova task</button>
+        <button id="btn-print">🖨️ Stampa</button>
+
+        <button id="btn-backup" style="display:none" title="Salva automaticamente su file">📁 Imposta backup…</button>
+        <button id="btn-import" style="display:none" title="Importa un backup JSON">📥 Importa backup…</button>
+        <button id="btn-attach-dir" style="display:none" title="Imposta cartella allegati">📎 Cartella allegati…</button>
+
+        <span id="backup-status" class="muted" style="display:none"></span>
+        <span id="attach-status" class="muted" style="display:none"></span>
+      </div>
+      <div><input id="section-search" type="search" placeholder="Ricerca nella sezione corrente..."></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="sec-offerte" class="section active">
+    <div class="section-head">Offerte</div>
+    <div id="cards-offerte" class="tasks"></div>
+  </section>
+  <section id="sec-progetti" class="section">
+    <div class="section-head">Progetti</div>
+    <div id="cards-progetti" class="tasks"></div>
+  </section>
+  <section id="sec-vario" class="section">
+    <div class="section-head">Vario</div>
+    <div id="cards-vario" class="tasks"></div>
+  </section>
+
+  <section id="sec-note" class="section">
+    <div class="section-head">Note</div>
+    <div id="cards-note" class="tasks"></div>
+  </section>
+
+  <section id="sec-davedere" class="section">
+    <div class="section-head">Da vedere</div>
+    <div id="cards-davedere" class="tasks"></div>
+  </section>
+  <section id="sec-inattesa" class="section">
+    <div class="section-head">In attesa</div>
+    <div id="cards-inattesa" class="tasks"></div>
+  </section>
+
+  <section id="sec-resoconto" class="section">
+    <div class="section-head">Resoconto</div>
+    <div class="report-toolbar">
+      <button id="btn-refresh-report">🔄 Aggiorna resoconto</button>
+      <button id="btn-print2">🖨️ Stampa resoconto</button>
+      <span class="muted" id="report-hint"></span>
+    </div>
+    <div id="report-container" class="report"></div>
+  </section>
+
+  <section id="sec-storico" class="section">
+    <div class="section-head">Storico</div>
+    <div id="storico-groups" class="tasks"></div>
+  </section>
+
+  <div id="print-area" aria-hidden="true"></div>
+</main>
+
+<!-- Modal -->
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="backdrop" data-close></div>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+    <h2 id="dlg-title">Nuova task</h2>
+
+    <div class="field">
+      <label for="fld-title">Titolo (obbligatorio)</label>
+      <input type="text" id="fld-title" placeholder="Es. Invia offerta #1234" required>
+    </div>
+
+    <div class="field">
+      <label for="fld-desc">Descrizione (opzionale)</label>
+      <textarea id="fld-desc" rows="3" placeholder="Note operative, riferimenti, link..."></textarea>
+    </div>
+
+    <div class="row">
+      <label for="fld-urgency">Urgenza</label>
+      <select id="fld-urgency" style="min-width:160px">
+        <option value="1">Alta</option>
+        <option value="2">Medio - Alta</option>
+        <option value="3" selected>Media</option>
+        <option value="4">Medio - Bassa</option>
+        <option value="5">Bassa</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <div style="display:flex; justify-content:space-between; align-items:center">
+        <strong>Sotto-task</strong>
+        <button id="btn-add-row" type="button">➕ Aggiungi riga</button>
+      </div>
+      <div id="rows"></div>
+    </div>
+
+    <!-- Allegati -->
+    <div class="attach-wrap">
+      <div class="attach-head">
+        <div class="title">Allegati</div>
+        <div style="display:flex; gap:8px; align-items:center">
+          <button id="btn-add-attach" type="button">📎 Aggiungi file</button>
+        </div>
+      </div>
+      <div id="attach-help" class="muted" style="font-size:12px; margin:0 0 8px; display:none"></div>
+      <div id="attach-list" class="attach-list"></div>
+      <input id="file-attach" type="file" multiple style="display:none" />
+    </div>
+
+    <div class="actions">
+      <button id="btn-cancel" type="button">Annulla</button>
+      <button id="btn-save" class="primary" type="button">Salva</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY="checklist_rows_v10";
+  const SECTIONS=['offerte','progetti','vario','note','davedere','inattesa'];
+  const LABELS={offerte:'Offerte', progetti:'Progetti', vario:'Vario', note:'Note', davedere:'Da vedere', inattesa:'In attesa'};
+  const urgentText={1:'Alta',2:'Medio - Alta',3:'Media',4:'Medio - Bassa',5:'Bassa'};
+
+  /* ======================= FS / Backup / Allegati ======================= */
+  let backupHandle = null;
+  let db = null;
+  let saveTimer = null;
+
+  let attachDirHandle = null;
+
+  // Draft (nuova task non ancora salvata)
+  let draftId = null;
+  let draftAttachments = [];
+  let draftSaved = false;
+  let draftCleanupTimer = null;
+  let draftFolderName = '';
+
+  const FS_DB_NAME = 'checklist-fs-backup';
+  const FS_STORE = 'kvs';
+  const FS_KEY_BACKUP = 'fileHandle';
+  const FS_KEY_ATTACH_DIR = 'attachDirHandle';
+
+  function idbOpen(){
+    return new Promise((resolve,reject)=>{
+      const req = indexedDB.open(FS_DB_NAME, 2);
+      req.onupgradeneeded = ()=>{
+        const dbi = req.result;
+        if(!dbi.objectStoreNames.contains(FS_STORE)) dbi.createObjectStore(FS_STORE);
+      };
+      req.onsuccess = ()=> resolve(req.result);
+      req.onerror = ()=> reject(req.error);
+    });
+  }
+  function idbGet(key){
+    return new Promise((res,rej)=>{
+      const tx = db.transaction(FS_STORE,'readonly');
+      const st = tx.objectStore(FS_STORE);
+      const req = st.get(key);
+      req.onsuccess = ()=> res(req.result || null);
+      req.onerror = ()=> rej(req.error);
+    });
+  }
+  function idbSet(key, val){
+    return new Promise((res,rej)=>{
+      const tx = db.transaction(FS_STORE,'readwrite');
+      const st = tx.objectStore(FS_STORE);
+      const req = st.put(val, key);
+      req.onsuccess = ()=> res(true);
+      req.onerror = ()=> rej(req.error);
+    });
+  }
+
+  async function verifyPermission(handle, withWrite){
+    try{
+      const opts = withWrite ? {mode:'readwrite'} : {};
+      const q = await handle.queryPermission(opts);
+      if (q === 'granted') return true;
+      if (q === 'denied') return false;
+      const r = await handle.requestPermission(opts);
+      return r === 'granted';
+    }catch{ return false; }
+  }
+
+  function canUseFS(){
+    return ('showSaveFilePicker' in window) && ('showDirectoryPicker' in window) && (window.isSecureContext !== false);
+  }
+
+  function setButtonStatus(btn, status){
+    if(!btn) return;
+    btn.classList.remove('status-ok','status-bad');
+    if(status === 'ok') btn.classList.add('status-ok');
+    if(status === 'bad') btn.classList.add('status-bad');
+  }
+
+  function setBackupStatus(msg){
+    const el = document.getElementById('backup-status');
+    if(el) el.textContent = msg || '';
+  }
+  function setAttachStatus(msg){
+    const el = document.getElementById('attach-status');
+    if(el) el.textContent = msg || '';
+  }
+
+  async function chooseBackupFile(){
+    try{
+      const handle = await window.showSaveFilePicker({
+        suggestedName: 'checklist_backup.json',
+        types: [{ description: 'JSON', accept: {'application/json':['.json']} }]
+      });
+      const ok = await verifyPermission(handle, true);
+      if(!ok){
+        setButtonStatus(btnBackup, 'bad');
+        setBackupStatus('Permesso negato.');
+        return;
+      }
+      backupHandle = handle;
+      await idbSet(FS_KEY_BACKUP, handle);
+      await writeBackupNow();
+      setButtonStatus(btnBackup, 'ok');
+    }catch(e){
+      if(e && e.name === 'AbortError') return;
+      setButtonStatus(btnBackup, 'bad');
+      setBackupStatus('Errore backup.');
+    }
+  }
+
+  async function writeBackupNow(){
+    if(!backupHandle) return;
+    const ok = await verifyPermission(backupHandle, true);
+    if(!ok){
+      setButtonStatus(btnBackup, 'bad');
+      setBackupStatus('Permesso mancante.');
+      return;
+    }
+    try{
+      const writable = await backupHandle.createWritable();
+      await writable.write(JSON.stringify(state, null, 2));
+      await writable.close();
+      setButtonStatus(btnBackup, 'ok');
+    }catch{
+      setButtonStatus(btnBackup, 'bad');
+      setBackupStatus('Errore scrittura.');
+    }
+  }
+  function scheduleBackup(){
+    if(!backupHandle) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(writeBackupNow, 400);
+  }
+
+  async function importBackupJson(){
+    try{
+      if(!('showOpenFilePicker' in window)){
+        await uiInfo('Import non supportato in questo browser. Usa Chrome/Edge aggiornato.');
+        return;
+      }
+
+      const [h] = await window.showOpenFilePicker({
+        multiple: false,
+        types: [{ description:'JSON', accept: {'application/json':['.json']} }]
+      });
+
+      const f = await h.getFile();
+      const txt = await f.text();
+
+      let parsed;
+      try{ parsed = JSON.parse(txt); }
+      catch{
+        await uiInfo('Il file selezionato non è un JSON valido.');
+        return;
+      }
+
+      const normalized = migrate(parsed);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+
+      await uiInfo('Backup importato. La pagina verrà ricaricata.');
+      location.reload();
+    }catch{
+      // annullato
+    }
+  }
+
+  async function restoreHandlesFromDB(){
+    try{
+      db = await idbOpen();
+
+      const savedBackup = await idbGet(FS_KEY_BACKUP);
+      if(savedBackup){
+        backupHandle = savedBackup;
+        const ok = await verifyPermission(backupHandle, true);
+        setButtonStatus(btnBackup, ok ? 'ok' : 'bad');
+      } else {
+        setButtonStatus(btnBackup, 'bad');
+      }
+
+      const savedDir = await idbGet(FS_KEY_ATTACH_DIR);
+      if(savedDir){
+        attachDirHandle = savedDir;
+        const ok = await verifyPermission(attachDirHandle, true);
+        setButtonStatus(btnAttachDir, ok ? 'ok' : 'bad');
+      } else {
+        setButtonStatus(btnAttachDir, 'bad');
+      }
+    }catch{
+      // ignore
+    }
+  }
+
+  async function chooseAttachDirectory(){
+    try{
+      const handle = await window.showDirectoryPicker({ mode:'readwrite' });
+
+      const ok = await verifyPermission(handle, true);
+      if(!ok){
+        setButtonStatus(btnAttachDir, 'bad');
+        setAttachStatus('Permesso negato.');
+        return;
+      }
+
+      attachDirHandle = handle;
+      await idbSet(FS_KEY_ATTACH_DIR, handle);
+      setButtonStatus(btnAttachDir, 'ok');
+      renderModalAttachments();
+      updateAttachButtonState();
+    }catch(e){
+      if(e && e.name === 'AbortError') return;
+      setButtonStatus(btnAttachDir, 'bad');
+      console.error('chooseAttachDirectory error:', e);
+      setAttachStatus('Errore cartella allegati.');
+    }
+  }
+
+  function bytesToHuman(n){
+    const num = Number(n||0);
+    if(num < 1024) return `${num} B`;
+    if(num < 1024*1024) return `${Math.round(num/1024)} KB`;
+    if(num < 1024*1024*1024) return `${(num/(1024*1024)).toFixed(1)} MB`;
+    return `${(num/(1024*1024*1024)).toFixed(2)} GB`;
+  }
+
+  function safeFileName(name){
+    return (name || 'Task')
+      .replace(/[\\\/:*?"<>|]+/g, '_')
+      .replace(/\s+/g,' ')
+      .trim()
+      .slice(0, 180) || 'Task';
+  }
+
+  function splitName(filename){
+    const s = String(filename || '');
+    const i = s.lastIndexOf('.');
+    if(i <= 0) return {base:s, ext:''};
+    return {base:s.slice(0,i), ext:s.slice(i)};
+  }
+
+  async function ensureUniqueFileName(dirHandle, desiredName){
+    const clean = safeFileName(desiredName || 'file');
+    const {base, ext} = splitName(clean);
+
+    async function exists(name){
+      try{ await dirHandle.getFileHandle(name, {create:false}); return true; }
+      catch{ return false; }
+    }
+
+    if(!(await exists(clean))) return clean;
+
+    let n = 2;
+    while(n < 10000){
+      const candidate = `${base} (${n})${ext}`;
+      if(!(await exists(candidate))) return candidate;
+      n++;
+    }
+    return `${base} (${Date.now()})${ext}`;
+  }
+
+  async function ensureUniqueDirName(rootDirHandle, desiredName){
+    const clean = safeFileName(desiredName || 'Task');
+
+    async function exists(name){
+      try{ await rootDirHandle.getDirectoryHandle(name, {create:false}); return true; }
+      catch{ return false; }
+    }
+
+    if(!(await exists(clean))) return clean;
+
+    let n = 2;
+    while(n < 10000){
+      const candidate = `${clean} (${n})`;
+      if(!(await exists(candidate))) return candidate;
+      n++;
+    }
+    return `${clean} (${Date.now()})`;
+  }
+
+  async function getTaskDirHandleByFolderName(folderName, create){
+    if(!attachDirHandle) throw new Error('NO_ATTACH_DIR');
+    const ok = await verifyPermission(attachDirHandle, true);
+    if(!ok) throw new Error('NO_PERMISSION');
+    const dir = await attachDirHandle.getDirectoryHandle(String(folderName), {create: !!create});
+    return dir;
+  }
+
+  async function ensureFolderNameForTask(task){
+    if(!attachDirHandle) throw new Error('NO_ATTACH_DIR');
+    const ok = await verifyPermission(attachDirHandle, true);
+    if(!ok) throw new Error('NO_PERMISSION');
+
+    const existing = String(task.folderName || '').trim();
+    if(existing) return existing;
+
+    const title = String(task.title || '').trim();
+    if(!title) throw new Error('TITLE_REQUIRED');
+
+    const unique = await ensureUniqueDirName(attachDirHandle, title);
+    task.folderName = unique;
+    save();
+    return unique;
+  }
+
+  async function ensureFolderNameForDraft(){
+    if(!attachDirHandle) throw new Error('NO_ATTACH_DIR');
+    const ok = await verifyPermission(attachDirHandle, true);
+    if(!ok) throw new Error('NO_PERMISSION');
+
+    if(String(draftFolderName || '').trim()) return String(draftFolderName).trim();
+
+    const title = String(fldTitle?.value || '').trim();
+    if(!title) throw new Error('TITLE_REQUIRED');
+
+    draftFolderName = await ensureUniqueDirName(attachDirHandle, title);
+    return draftFolderName;
+  }
+
+  async function writeFileToAttachDir(file, folderName, originalName){
+    const dir = await getTaskDirHandleByFolderName(folderName, true);
+
+    const finalName = await ensureUniqueFileName(dir, originalName || file?.name || 'file');
+    const fh = await dir.getFileHandle(finalName, { create:true });
+    const writable = await fh.createWritable();
+    await writable.write(file);
+    await writable.close();
+
+    return { taskDir: String(folderName), fileName: String(finalName) };
+  }
+
+  async function readFileFromAttachDir(taskDir, fileName){
+    const dir = await getTaskDirHandleByFolderName(taskDir, false);
+    const fh = await dir.getFileHandle(String(fileName), { create:false });
+    const file = await fh.getFile();
+    return file;
+  }
+
+  async function deleteFileFromAttachDir(taskDir, fileName){
+    if(!attachDirHandle) return false;
+    const ok = await verifyPermission(attachDirHandle, true);
+    if(!ok) return false;
+    try{
+      const dir = await attachDirHandle.getDirectoryHandle(String(taskDir), {create:false});
+      await dir.removeEntry(String(fileName));
+      return true;
+    }catch{
+      return false;
+    }
+  }
+
+  async function cleanupDraftAttachments(){
+    if(draftCleanupTimer) return;
+    draftCleanupTimer = setTimeout(()=>{ draftCleanupTimer=null; }, 250);
+
+    if(draftSaved) return;
+    if(!attachDirHandle) return;
+
+    const list = Array.isArray(draftAttachments) ? draftAttachments : [];
+    for(const a of list){
+      if(a && a.taskDir && a.fileName){
+        await deleteFileFromAttachDir(a.taskDir, a.fileName);
+      }
+    }
+    draftAttachments = [];
+  }
+
+  function resetDraft(){
+    draftId = null;
+    draftAttachments = [];
+    draftSaved = false;
+    draftFolderName = '';
+  }
+
+  function currentModalAttachments(){
+    if(editingId){
+      const t = getTask(editingId);
+      return Array.isArray(t?.attachments) ? t.attachments : [];
+    }
+    return Array.isArray(draftAttachments) ? draftAttachments : [];
+  }
+
+  function forceDownload(url, filename){
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'file';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  async function openOrDownloadAttachment(meta, act){
+    if(!attachDirHandle){
+      await uiInfo('Cartella allegati non impostata. Impostala e riprova.');
+      return;
+    }
+    const ok = await verifyPermission(attachDirHandle, false);
+    if(!ok){
+      await uiInfo('Permesso mancante per leggere la cartella allegati. Reimposta la cartella e riprova.');
+      return;
+    }
+
+    try{
+      const file = await readFileFromAttachDir(meta.taskDir, meta.fileName);
+      const url = URL.createObjectURL(file);
+
+      if(act === 'open'){
+        const w = window.open(url, '_blank');
+        if(!w) forceDownload(url, file.name || meta.name || meta.fileName || 'file');
+        setTimeout(()=> URL.revokeObjectURL(url), 60000);
+        return;
+      }
+
+      if(act === 'download'){
+        forceDownload(url, file.name || meta.name || meta.fileName || 'file');
+        setTimeout(()=> URL.revokeObjectURL(url), 60000);
+        return;
+      }
+    }catch{
+      await uiInfo('Impossibile aprire/leggere il file. Verifica che la cartella allegati sia corretta.');
+    }
+  }
+
+  function uiAttachmentsPopup(task){
+    return new Promise((resolve)=>{
+      const atts = Array.isArray(task?.attachments) ? task.attachments : [];
+
+      const body = !atts.length
+        ? `<div class="muted" style="font-size:12px">— Nessun allegato —</div>`
+        : `<div style="display:flex; flex-direction:column; gap:8px">
+            ${atts.map(a=>{
+              const n = escapeHtml(a.name || a.fileName || '');
+              const meta = `${bytesToHuman(a.size||0)}${a.mime ? ' · ' + escapeHtml(a.mime) : ''}`;
+              return `
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px; border:1px solid var(--line); border-radius:12px; background:transparent">
+                  <div style="min-width:0; display:flex; flex-direction:column; gap:2px">
+                    <div style="font-size:13px; color:rgba(232,233,239,.92); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:360px" title="${n}">${n}</div>
+                    <div style="font-size:12px; color:var(--muted)">${meta}</div>
+                  </div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end">
+                    <button type="button" data-att-act="open" data-att-id="${escapeHtml(a.id)}" style="font-size:12px; padding:6px 10px; border-radius:999px">Apri</button>
+                    <button type="button" data-att-act="download" data-att-id="${escapeHtml(a.id)}" style="font-size:12px; padding:6px 10px; border-radius:999px">Scarica</button>
+                    <button type="button" data-att-act="remove" data-att-id="${escapeHtml(a.id)}" class="danger" style="font-size:12px; padding:6px 10px; border-radius:999px">❌</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>`;
+
+      const {wrap, close} = uiOverlay(`
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px">
+          <div style="text-transform:uppercase; letter-spacing:.08em; font-size:12px; color:var(--muted)">Allegati</div>
+          <button type="button" data-ui="x" aria-label="Chiudi" style="background:transparent; border:1px solid var(--line); width:32px; height:32px; border-radius:10px; cursor:pointer; color:var(--ink)">✕</button>
+        </div>
+        ${body}
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px">
+          <button type="button" data-ui="close" style="background:transparent; border:1px solid var(--line); padding:8px 12px; border-radius:10px; font-weight:400; cursor:pointer; color:var(--ink)">Chiudi</button>
+        </div>
+      `);
+
+      const doClose = ()=>{ close(); resolve(true); };
+      wrap.querySelector('[data-ui="x"]').addEventListener('click', doClose);
+      wrap.querySelector('[data-ui="close"]').addEventListener('click', doClose);
+
+      wrap.querySelectorAll('button[data-att-act]').forEach(btn=>{
+        btn.addEventListener('click', async ()=>{
+          const act = btn.getAttribute('data-att-act');
+          const attId = btn.getAttribute('data-att-id');
+          if(!act || !attId) return;
+
+          const t = getTask(task.id);
+          if(!t) return;
+
+          const meta = (t.attachments||[]).find(a=> String(a.id) === String(attId));
+          if(!meta) return;
+
+          if(act === 'open' || act === 'download'){
+            await openOrDownloadAttachment(meta, act);
+            return;
+          }
+
+          if(act === 'remove'){
+            const ok = await uiConfirm(`Rimuovere l’allegato "${meta.name || meta.fileName}"?`);
+            if(!ok) return;
+
+            if(meta.taskDir && meta.fileName){
+              await deleteFileFromAttachDir(meta.taskDir, meta.fileName);
+            }
+
+            t.attachments = (t.attachments||[]).filter(a=> String(a.id) !== String(attId));
+
+            save();
+            render();
+
+            close();
+            uiAttachmentsPopup(t);
+          }
+        });
+      });
+    });
+  }
+
+  /* ======================= Stato / UI ======================= */
+  let state = load();
+  let active = state.ui?.activeTab || 'offerte';
+  let editingId = null;
+
+  const tabs=document.querySelectorAll('.tab');
+  const containers={
+    offerte:document.getElementById('cards-offerte'),
+    progetti:document.getElementById('cards-progetti'),
+    vario:document.getElementById('cards-vario'),
+    note:document.getElementById('cards-note'),
+    davedere:document.getElementById('cards-davedere'),
+    inattesa:document.getElementById('cards-inattesa'),
+  };
+  const storicoGroups=document.getElementById('storico-groups');
+  const sectionSearch=document.getElementById('section-search');
+  const btnAdd=document.getElementById('btn-add');
+  const btnPrint=document.getElementById('btn-print');
+  const btnPrint2=document.getElementById('btn-print2');
+  const btnRefreshReport=document.getElementById('btn-refresh-report');
+
+  const btnBackup = document.getElementById('btn-backup');
+  const btnImport = document.getElementById('btn-import');
+  const btnAttachDir = document.getElementById('btn-attach-dir');
+
+  const modal=document.getElementById('modal');
+  const fldTitle=document.getElementById('fld-title');
+  const fldDesc=document.getElementById('fld-desc');
+  const fldUrgency=document.getElementById('fld-urgency');
+  const rows=document.getElementById('rows');
+  const btnAddRow=document.getElementById('btn-add-row');
+  const btnCancel=document.getElementById('btn-cancel');
+  const btnSave=document.getElementById('btn-save');
+
+  const btnAddAttach = document.getElementById('btn-add-attach');
+  const fileAttach = document.getElementById('file-attach');
+  const attachListEl = document.getElementById('attach-list');
+  const attachHelpEl = document.getElementById('attach-help');
+
+  function updateAttachButtonState(){
+    if(!modal.classList.contains('open')) return;
+    if(!editingId){
+      btnAddAttach.disabled = fldTitle.value.trim().length === 0 || !attachDirHandle || !canUseFS();
+    } else {
+      btnAddAttach.disabled = !canUseFS();
+    }
+  }
+
+  if(canUseFS()){
+    if(btnBackup){
+      btnBackup.style.display = '';
+      btnBackup.addEventListener('click', chooseBackupFile);
+    }
+    if(btnImport){
+      btnImport.style.display = '';
+      btnImport.addEventListener('click', importBackupJson);
+    }
+    if(btnAttachDir){
+      btnAttachDir.style.display = '';
+      btnAttachDir.addEventListener('click', chooseAttachDirectory);
+    }
+
+    setButtonStatus(btnBackup, 'bad');
+    setButtonStatus(btnAttachDir, 'bad');
+
+    restoreHandlesFromDB();
+  } else {
+    setBackupStatus('');
+    setAttachStatus('Allegati: non supportati (usa Chrome/Edge su http://localhost)');
+  }
+
+  function setSearchOpen(isOpen){
+    if(!sectionSearch) return;
+    sectionSearch.classList.toggle('search-open', !!isOpen);
+  }
+  function syncSearchOpen(){
+    if(!sectionSearch) return;
+    const hasText = (sectionSearch.value || '').trim().length > 0;
+    const isFocused = (document.activeElement === sectionSearch);
+    setSearchOpen(isFocused || hasText);
+  }
+
+  tabs.forEach(t=> t.addEventListener('click', ()=> switchTab(t.dataset.tab)));
+  btnAdd.addEventListener('click', openModalNew);
+  btnPrint.addEventListener('click', handlePrint);
+  btnPrint2.addEventListener('click', handlePrint);
+  btnRefreshReport.addEventListener('click', renderReport);
+
+  sectionSearch.addEventListener('focus', syncSearchOpen);
+  sectionSearch.addEventListener('blur', syncSearchOpen);
+  sectionSearch.addEventListener('input', ()=>{
+    const hasText = (sectionSearch.value || '').trim().length > 0;
+    if(!hasText){
+      setSearchOpen(false);
+    } else {
+      setSearchOpen(true);
+    }
+    render();
+  });
+  sectionSearch.addEventListener('search', ()=>{
+    const hasText = (sectionSearch.value || '').trim().length > 0;
+    if(!hasText) setSearchOpen(false);
+    render();
+  });
+
+  document.querySelector('.backdrop').addEventListener('click', closeModal);
+  document.addEventListener('keydown', (e)=>{ if(e.key==='Escape' && modal.classList.contains('open')) closeModal(); });
+
+  btnAddRow.addEventListener('click', ()=> addRow('', false));
+  btnCancel.addEventListener('click', closeModal);
+  btnSave.addEventListener('click', saveModal);
+
+  fldTitle.addEventListener('input', ()=> updateAttachButtonState());
+
+  btnAddAttach.addEventListener('click', async ()=>{
+    if(!canUseFS()){
+      await uiInfo('Allegati non supportati in questo contesto. Usa Chrome/Edge su http://localhost.');
+      return;
+    }
+    if(!attachDirHandle){
+      await uiInfo('Prima imposta la cartella allegati con “📎 Cartella allegati…”.');
+      return;
+    }
+    const ok = await verifyPermission(attachDirHandle, true);
+    if(!ok){
+      await uiInfo('Permesso mancante per la cartella allegati. Reimposta la cartella e riprova.');
+      setButtonStatus(btnAttachDir, 'bad');
+      return;
+    }
+    setButtonStatus(btnAttachDir, 'ok');
+
+    if(!editingId && fldTitle.value.trim().length === 0){
+      await uiInfo('Inserisci prima il titolo della task, poi potrai aggiungere allegati.');
+      fldTitle.focus();
+      return;
+    }
+
+    fileAttach.click();
+  });
+
+  fileAttach.addEventListener('change', async ()=>{
+    const files = Array.from(fileAttach.files || []);
+    fileAttach.value = '';
+    if(!files.length) return;
+
+    if(!canUseFS() || !attachDirHandle){
+      await uiInfo('Cartella allegati non impostata o non supportata.');
+      return;
+    }
+
+    try{
+      for(const f of files){
+        let folderName = '';
+
+        if(editingId){
+          const t = getTask(editingId);
+          if(!t) continue;
+          folderName = await ensureFolderNameForTask(t);
+        } else {
+          folderName = await ensureFolderNameForDraft();
+        }
+
+        const {taskDir, fileName} = await writeFileToAttachDir(f, folderName, f.name);
+
+        const meta = {
+          id:String(uuid()),
+          name: f.name || fileName,
+          taskDir,
+          fileName,
+          mime:f.type || '',
+          size: Number(f.size || 0),
+          createdAt: new Date().toISOString()
+        };
+
+        if(editingId){
+          const t = getTask(editingId);
+          if(!t) continue;
+          t.attachments = t.attachments || [];
+          t.attachments.push(meta);
+        } else {
+          draftAttachments.push(meta);
+        }
+      }
+
+      save();
+      render();
+      renderModalAttachments();
+    }catch(e){
+      console.error('Allegati error:', e);
+      await uiInfo('Errore durante il salvataggio degli allegati. Verifica permessi e riprova.');
+      setButtonStatus(btnAttachDir, 'bad');
+    }
+  });
+
+  switchTab(active);
+  render();
+  syncSearchOpen();
+
+  function render(){
+    SECTIONS.forEach(sec=>{
+      const c=containers[sec];
+      if(!c) return;
+      c.innerHTML='';
+      const list = state.tasks
+        .filter(t=>!t.completedAt && t.section===sec)
+        .filter(textFilter)
+        .sort(sortActive);
+
+      if(list.length===0) return;
+      list.forEach(t=> c.appendChild(renderTaskRow(t)));
+    });
+
+    if(active==='storico') renderStorico();
+    if(active==='resoconto') renderReport();
+    save();
+  }
+
+  function renderAttachmentsInline(task){
+    const atts = Array.isArray(task.attachments) ? task.attachments : [];
+    if(!atts.length){
+      return `<div class="muted" style="font-size:12px">— Nessun allegato —</div>`;
+    }
+
+    return `
+      <div class="attach-mini-list">
+        ${atts.map(a=>{
+          const n = escapeHtml(a.name || a.fileName || '');
+          const meta = `${bytesToHuman(a.size||0)}${a.mime ? ' · ' + escapeHtml(a.mime) : ''}`;
+          return `
+            <div class="attach-mini-item" data-att="${escapeHtml(a.id)}">
+              <div class="attach-mini-left">
+                <div class="attach-mini-name" title="${n}">${n}</div>
+                <div class="attach-mini-meta">${meta}</div>
+              </div>
+              <div class="attach-mini-actions">
+                <button type="button" data-att-act="open" data-att-id="${escapeHtml(a.id)}" data-task-id="${escapeHtml(task.id)}">Apri</button>
+                <button type="button" data-att-act="download" data-att-id="${escapeHtml(a.id)}" data-task-id="${escapeHtml(task.id)}">Scarica</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderTaskRow(task){
+    const done = (task.subtasks||[]).filter(s=>s.done).length;
+    const tot = (task.subtasks||[]).length;
+    const pc = tot ? Math.round(done / tot * 100) : 0;
+    const showProgress = tot > 0;
+
+    const attCount = (task.attachments||[]).length;
+
+    const row=document.createElement('div');
+    row.className='task-row';
+
+    const actionsHtml = (task.section!=='inattesa' && task.section!=='davedere')
+      ? `<button data-act="to-wait" data-id="${task.id}">⏸ In attesa</button>
+         <button data-act="to-watch" data-id="${task.id}">👁️ Da vedere</button>`
+      : (task.section==='inattesa'
+          ? `<select data-dest="${task.id}">
+               <option value="offerte">Offerte</option>
+               <option value="progetti">Progetti</option>
+               <option value="vario">Vario</option>
+               <option value="note">Note</option>
+               <option value="davedere">Da vedere</option>
+             </select>
+             <button data-act="move-dest" data-id="${task.id}">📂 Sposta</button>`
+          : `<select data-dest="${task.id}">
+               <option value="offerte">Offerte</option>
+               <option value="progetti">Progetti</option>
+               <option value="vario">Vario</option>
+               <option value="note">Note</option>
+               <option value="inattesa">In attesa</option>
+             </select>
+             <button data-act="move-dest" data-id="${task.id}">📂 Sposta</button>`);
+
+    row.innerHTML = `
+      <div class="task-top">
+        <div class="task-title">${escapeHtml(task.title)}</div>
+        <div><span class="badge u${task.urgency}" title="Urgenza">${task.urgency} · ${urgentText[task.urgency]}</span></div>
+      </div>
+
+      ${task.description ? `<div class="desc">${escapeHtml(task.description)}</div>` : ``}
+
+      <div class="subtasks" data-task="${task.id}">
+        ${(task.subtasks||[]).map(st=>
+          `<label><input type="checkbox" data-sub="${st.id}" ${st.done?'checked':''}> <span>${escapeHtml(st.title)}</span></label>`
+        ).join('')}
+      </div>
+
+      ${showProgress ? `<div class="meta">Avanzamento: ${done}/${tot}</div>
+      <div class="progress"><div class="bar" style="width:${pc}%"></div></div>` : ``}
+
+      <div class="actions">
+        <button data-act="edit" data-id="${task.id}">✏️ Modifica</button>
+        <button data-act="complete" data-id="${task.id}" class="ok">✅ Completa</button>
+
+        ${attCount ? `<button data-act="toggle-atts" data-id="${task.id}">📎 Allegati (${attCount})</button>` : ``}
+
+        ${actionsHtml}
+        <button data-act="delete" data-id="${task.id}" class="danger">❌ Elimina</button>
+      </div>
+
+      ${attCount ? `
+        <div class="attach-panel" data-att-panel="${task.id}">
+          <div class="attach-panel-head">
+            <div class="attach-panel-title">Allegati</div>
+            <button type="button" data-act="toggle-atts" data-id="${task.id}" style="padding:6px 10px; border-radius:999px; font-size:12px">Chiudi</button>
+          </div>
+          ${renderAttachmentsInline(task)}
+        </div>
+      ` : ``}
+    `;
+
+    row.querySelector('.subtasks').addEventListener('change', (e)=>{
+      const cb=e.target;
+      if(cb && cb.type==='checkbox'){
+        const subId=cb.dataset.sub;
+        const t=getTask(task.id);
+        if(!t) return;
+        const s=(t.subtasks||[]).find(x=> String(x.id) === String(subId));
+        if(s){
+          s.done=!!cb.checked;
+          save();
+          render();
+        }
+      }
+    });
+
+    row.querySelector('.actions').addEventListener('click', (e)=>{
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      const id = btn.dataset.id;
+      const act = btn.dataset.act;
+      if(act==='edit') openModalEdit(id);
+      if(act==='complete') completeTask(id);
+      if(act==='delete') deleteTask(id);
+      if(act==='to-wait') moveToSection(id, 'inattesa');
+      if(act==='to-watch') moveToSection(id, 'davedere');
+      if(act==='move-dest'){
+        const sel = row.querySelector(`select[data-dest="${id}"]`);
+        moveToSection(id, sel?.value);
+      }
+    });
+
+    row.addEventListener('click', (e)=>{
+      const tgl = e.target.closest('button[data-act="toggle-atts"]');
+      if(!tgl) return;
+
+      const id = tgl.dataset.id;
+      const panel = row.querySelector(`[data-att-panel="${id}"]`);
+      if(panel) panel.classList.toggle('open');
+
+      e.preventDefault();
+      e.stopPropagation();
+    });
+
+    row.addEventListener('click', async (e)=>{
+      const btn = e.target.closest('button');
+      if(!btn) return;
+
+      const attAct = btn.getAttribute('data-att-act');
+      if(!attAct) return;
+
+      const taskId = btn.getAttribute('data-task-id');
+      const attId = btn.getAttribute('data-att-id');
+      if(!taskId || !attId) return;
+
+      const t = getTask(taskId);
+      if(!t) return;
+
+      const meta = (t.attachments||[]).find(a=> String(a.id) === String(attId));
+      if(!meta) return;
+
+      await openOrDownloadAttachment(meta, attAct);
+    });
+
+    return row;
+  }
+
+  function renderStorico(){
+    const list = state.tasks
+      .filter(t=>!!t.completedAt)
+      .filter(textFilter)
+      .sort((a,b)=> new Date(b.completedAt) - new Date(a.completedAt));
+
+    storicoGroups.innerHTML = '';
+    if(!list.length) return;
+
+    list.forEach(t=>{
+      const subs = (t.subtasks||[]).length
+        ? `<ul class="sublist">${t.subtasks.map(s=>`<li>${s.done ? '[x]' : '[ ]'} ${escapeHtml(s.title||'')}</li>`).join('')}</ul>`
+        : '';
+
+      const atts = (t.attachments||[]).length
+        ? `<ul class="sublist">${t.attachments.map(a=>`<li>[📎] ${escapeHtml(a.name||a.fileName||'')}</li>`).join('')}</ul>`
+        : '';
+
+      const row=document.createElement('div');
+      row.className='task-row';
+      row.innerHTML = `
+        <div class="task-top">
+          <div class="task-title">${escapeHtml(t.title)}</div>
+          <div class="storico-meta">
+            <div class="storico-actions">
+              <button class="storico-move" data-act="move" title="Sposta">📂</button>
+              <button class="storico-move" data-act="atts" title="Allegati">📎</button>
+              <button class="storico-delete" data-act="delete" title="Elimina">❌</button>
+            </div>
+          </div>
+        </div>
+        ${t.description? `<div class="desc">${escapeHtml(t.description)}</div>` : ``}
+        ${subs}
+        ${atts}
+        <div class="meta">Completata: ${fmtDateOnly(t.completedAt)}</div>
+      `;
+
+      row.querySelector('[data-act="delete"]').addEventListener('click', ()=> deleteTask(t.id));
+      row.querySelector('[data-act="move"]').addEventListener('click', ()=> moveFromStorico(t.id));
+      row.querySelector('[data-act="atts"]').addEventListener('click', async ()=>{
+        const taskRef = getTask(t.id);
+        if(!taskRef) return;
+        await uiAttachmentsPopup(taskRef);
+      });
+
+      storicoGroups.appendChild(row);
+    });
+  }
+
+  function renderReport(){
+    const parts=[];
+    let empty=0;
+    const collapsed=(state.ui&&state.ui.reportCollapsed)||{};
+
+    const REPORT_SECTIONS = ['offerte','progetti','vario','note','davedere','inattesa'];
+
+    REPORT_SECTIONS.forEach(sec=>{
+      const list=state.tasks.filter(t=>!t.completedAt && t.section===sec).sort(sortActive);
+      const count=list.length;
+
+      const lines = count ? list.map(t=>{
+        const subsAll=(t.subtasks||[]).length
+          ? `<ul class="report-sub">${t.subtasks.map(s=>`<li>${s.done?'[x]':'[ ]'} ${escapeHtml(s.title||'')}</li>`).join('')}</ul>`
+          : ``;
+
+        const attAll=(t.attachments||[]).length
+          ? `<ul class="report-sub">${t.attachments.map(a=>`<li>[📎] ${escapeHtml(a.name||a.fileName||'')}</li>`).join('')}</ul>`
+          : ``;
+
+        return `<div class="report-line">
+          <div class="report-title">${escapeHtml(t.title)}</div>
+          ${t.description?`<div class="report-desc">${escapeHtml(t.description)}</div>`:''}
+          ${subsAll}
+          ${attAll}
+        </div>`;
+      }).join('') : ``;
+
+      const isCollapsed=!!collapsed[sec];
+      parts.push(`
+        <div class="report-block ${isCollapsed?'collapsed':''}" data-sec="${sec}">
+          <div class="report-head" role="button" tabindex="0" aria-expanded="${!isCollapsed}">
+            <div class="report-bar"></div>
+            <div>${LABELS[sec]} <span class="count">(${count})</span></div>
+            <span class="chev">${isCollapsed?'▸':'▾'}</span>
+          </div>
+          <div class="report-body">${lines || `<div class="report-line muted">— Nessuna task —</div>`}</div>
+        </div>
+      `);
+      if(!count) empty++;
+    });
+
+    const el=document.getElementById('report-container');
+    el.innerHTML=parts.join('\n');
+
+    const toggle = (head)=>{
+      const blk=head.parentElement;
+      const sec=blk.getAttribute('data-sec');
+      blk.classList.toggle('collapsed');
+      const c=blk.classList.contains('collapsed');
+      head.querySelector('.chev').textContent=c?'▸':'▾';
+      head.setAttribute('aria-expanded', String(!c));
+      state.ui=state.ui||{};
+      state.ui.reportCollapsed=state.ui.reportCollapsed||{};
+      state.ui.reportCollapsed[sec]=c;
+      save();
+    };
+
+    el.onclick = (e)=>{
+      const head = e.target.closest('.report-head');
+      if(!head) return;
+      toggle(head);
+    };
+
+    el.onkeydown = (e)=>{
+      const head = e.target.closest('.report-head');
+      if(!head) return;
+      if(e.key==='Enter' || e.key===' '){
+        e.preventDefault();
+        toggle(head);
+      }
+    };
+
+    document.getElementById('report-hint').textContent = empty===REPORT_SECTIONS.length ? 'Nessuna task attiva nelle sezioni.' : '';
+  }
+
+  function handlePrint(){
+    const parts=[];
+    let empty=0;
+
+    const PRINT_SECTIONS = ['davedere','offerte','progetti','vario','note','inattesa'];
+
+    PRINT_SECTIONS.forEach(sec=>{
+      const list = state.tasks.filter(t=>!t.completedAt && t.section===sec)
+        .sort((a,b)=>{const u=(a.urgency||3)-(b.urgency||3); return u!==0?u:(new Date(b.createdAt)-new Date(a.createdAt));});
+
+      parts.push(`<div class="section-block"><h2>${LABELS[sec]}</h2>`);
+      if(list.length===0){
+        empty++;
+        parts.push(`<div class="task-line">— Nessuna task —</div>`);
+      } else{
+        list.forEach(t=>{
+          const desc=t.description?`<div class="task-desc">${escapeHtml(t.description)}</div>`:'';
+          const subsAll=(t.subtasks||[]).length?`<ul>${t.subtasks.map(s=>`<li>${s.done?'[x]':'[ ]'} ${escapeHtml(s.title||'')}</li>`).join('')}</ul>`:'';
+          const attsAll=(t.attachments||[]).length?`<ul>${t.attachments.map(a=>`<li>[📎] ${escapeHtml(a.name||a.fileName||'')}</li>`).join('')}</ul>`:'';
+          parts.push(`<div class="task-line"><strong>${escapeHtml(t.title)}</strong>${desc}${subsAll}${attsAll}</div>`);
+        });
+      }
+      parts.push(`</div>`);
+    });
+
+    if(empty===PRINT_SECTIONS.length){
+      parts.unshift(`<p><em>Nessuna task attiva nelle sezioni — stampa vuota.</em></p>`);
+    }
+
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title></title>
+      <style>
+        @page{ margin:12mm }
+        body{ font-family:Tahoma, Arial, sans-serif; color:#000; background:#fff; margin:0; padding:12mm; line-height:1.35 }
+        h2{ margin:0 0 4px; text-transform:uppercase; font-size:12px; letter-spacing:.06em; font-family:Arial, sans-serif; font-weight:800 }
+        .section-block{ margin:0 0 6px; break-inside:auto; page-break-inside:auto }
+        .task-line{ margin:0 0 4px 0; padding:2px 0 8px 0; border-bottom:1px solid #cfcfcf; font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; break-inside:avoid; page-break-inside:avoid; }
+        .task-line strong{ display:block; margin:0; font-size:13px; font-weight:400 }
+        .task-desc{ margin:0 }
+        ul{ margin:0 0 0 18px; padding:0 }
+        ul li{ margin:0 }
+      </style>
+    </head><body>
+      ${parts.join('\n')}
+    </body></html>`;
+
+    const w = window.open('', '_blank');
+    if(!w){ alert('Impossibile aprire la finestra di stampa: consenti i popup.'); return; }
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+    setTimeout(()=>{ w.print(); w.close(); }, 100);
+  }
+
+  function switchTab(tab){
+    active=tab;
+    document.querySelectorAll('.tab').forEach(t=> t.setAttribute('aria-selected', String(t.dataset.tab===tab)));
+    document.querySelectorAll('.section').forEach(s=> s.classList.remove('active'));
+    const secEl = document.getElementById('sec-'+tab);
+    if(secEl) secEl.classList.add('active');
+
+    document.getElementById('btn-add').style.display = (tab==='davedere'||tab==='inattesa'||tab==='storico'||tab==='resoconto') ? 'none' : '';
+
+    state.ui = state.ui || {};
+    state.ui.activeTab = active;
+    save();
+
+    if(tab==='storico') renderStorico();
+    if(tab==='resoconto') renderReport();
+  }
+
+  function textFilter(t){
+    const qRaw=(sectionSearch.value||'').trim();
+    if(qRaw==='') return true;
+    const norm=s=>(s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    const q=norm(qRaw);
+    const hay=norm([t.title,t.description,...(t.subtasks||[]).map(s=>s.title), ...(t.attachments||[]).map(a=>a.name)].filter(Boolean).join(' '));
+    return hay.includes(q);
+  }
+
+  function sortActive(a,b){
+    const u=(a.urgency||3)-(b.urgency||3);
+    if(u!==0) return u;
+    return new Date(b.createdAt)-new Date(a.createdAt);
+  }
+
+  function getTask(id){
+    const sid = String(id);
+    return state.tasks.find(t=> String(t.id) === sid);
+  }
+
+  function uuid(){
+    try{return crypto.randomUUID();}
+    catch{return 'id-'+Date.now()+'-'+Math.random().toString(16).slice(2); }
+  }
+
+  function fmtDateOnly(iso){
+    try{ const d=new Date(iso); return d.toLocaleDateString(); }
+    catch{return iso;}
+  }
+
+  function escapeHtml(s){
+    return (s||'').replace(/[&<>"]/g, m=>({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'
+    }[m]));
+  }
+
+  function load(){
+    try{
+      const raw=localStorage.getItem(STORAGE_KEY);
+      if(!raw) return {tasks:[], ui:{activeTab:'offerte'}};
+      const parsed=JSON.parse(raw);
+      return migrate(parsed);
+    }catch{ return {tasks:[], ui:{activeTab:'offerte'}}; }
+  }
+
+  function migrate(obj){
+    let out = Array.isArray(obj) ? {tasks:obj, ui:{activeTab:'offerte'}} : (obj||{tasks:[], ui:{activeTab:'offerte'}});
+    out.tasks = (out.tasks||[]).map(t=>({
+      id:String(t.id||uuid()),
+      title:t.title||'',
+      description:t.description||'',
+      urgency:typeof t.urgency==='number'?t.urgency:3,
+      subtasks:Array.isArray(t.subtasks)?t.subtasks:[],
+      attachments:Array.isArray(t.attachments)?t.attachments:[],
+      folderName: (typeof t.folderName === 'string' ? t.folderName : ''),
+      section:t.section||'offerte',
+      createdAt:t.createdAt||new Date().toISOString(),
+      completedAt:t.completedAt||null,
+      originSection:t.originSection||null
+    }));
+    out.ui = out.ui || {activeTab:'offerte'};
+    out.ui.reportCollapsed = out.ui.reportCollapsed || {};
+    return out;
+  }
+
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if(backupHandle) scheduleBackup();
+  }
+
+  function openModal(){
+    modal.classList.add('open');
+    document.body.classList.add('modal-open');
+    setTimeout(()=>fldTitle.focus(),0);
+    updateAttachButtonState();
+  }
+  function closeModal(){
+    modal.classList.remove('open');
+    document.body.classList.remove('modal-open');
+
+    if(!editingId){
+      cleanupDraftAttachments();
+      resetDraft();
+    }
+
+    editingId = null;
+  }
+
+  function openModalNew(){
+    editingId=null;
+
+    resetDraft();
+    draftId = String(uuid());
+    draftSaved = false;
+    draftFolderName = '';
+
+    fldTitle.value='';
+    fldDesc.value='';
+    fldUrgency.value='3';
+    rows.innerHTML='';
+    addRow('',false);
+
+    attachHelpEl.style.display = '';
+    if(!canUseFS()){
+      attachHelpEl.textContent = 'Allegati non supportati in questo contesto. Usa Chrome/Edge su http://localhost.';
+      btnAddAttach.disabled = true;
+    } else if(!attachDirHandle){
+      attachHelpEl.textContent = 'Imposta la cartella allegati con “📎 Cartella allegati…”.';
+      btnAddAttach.disabled = true;
+    } else {
+      attachHelpEl.textContent = 'La cartella allegati verrà creata con lo stesso nome del titolo della task (in modo automatico).';
+      btnAddAttach.disabled = true;
+    }
+
+    renderModalAttachments();
+    openModal();
+  }
+
+  function openModalEdit(id){
+    const t=getTask(id);
+    if(!t) return;
+    editingId=id;
+
+    resetDraft();
+
+    fldTitle.value=t.title;
+    fldDesc.value=t.description||'';
+    fldUrgency.value=String(t.urgency||3);
+    rows.innerHTML='';
+    (t.subtasks||[]).forEach(st=> addRow(st.title, st.done));
+    if((t.subtasks||[]).length===0) addRow('', false);
+
+    attachHelpEl.style.display = '';
+    if(!canUseFS()){
+      attachHelpEl.textContent = 'Allegati non supportati in questo contesto. Usa Chrome/Edge su http://localhost.';
+      btnAddAttach.disabled = true;
+    } else if(!attachDirHandle){
+      attachHelpEl.textContent = 'Imposta la cartella allegati con “📎 Cartella allegati…”.';
+      btnAddAttach.disabled = false;
+    } else {
+      attachHelpEl.textContent = 'Gli allegati vengono copiati nella cartella allegati, dentro una cartella con il titolo della task.';
+      btnAddAttach.disabled = false;
+    }
+
+    renderModalAttachments();
+    openModal();
+  }
+
+  function addRow(text='', done=false){
+    const r=document.createElement('div');
+    r.className='row';
+    r.innerHTML = `
+      <input type="checkbox" ${done?'checked':''} aria-label="Completata?">
+      <input type="text" placeholder="Sotto-task…" value="${escapeHtml(text)}">
+      <button class="danger" type="button" title="Rimuovi">❌</button>
+    `;
+    r.querySelector('button').addEventListener('click', ()=> r.remove());
+    rows.appendChild(r);
+  }
+
+  function collectRows(){
+    const out=[];
+    rows.querySelectorAll('.row').forEach(r=>{
+      const title=r.querySelector('input[type="text"]').value.trim();
+      const done=r.querySelector('input[type="checkbox"]').checked;
+      if(!title) return;
+      out.push({ id: String(uuid()), title, done });
+    });
+    return out;
+  }
+
+  function saveModal(){
+    const title=fldTitle.value.trim();
+    if(!title){ alert('Il titolo è obbligatorio.'); fldTitle.focus(); return; }
+
+    const desc=fldDesc.value.trim();
+    const urgency=parseInt(fldUrgency.value,10)||3;
+    const subtasks=collectRows();
+
+    if(editingId){
+      const t=getTask(editingId);
+      if(!t) return;
+      t.title=title;
+      t.description=desc;
+      t.urgency=urgency;
+      t.subtasks=subtasks;
+    } else {
+      draftSaved = true;
+      const newId = String(draftId || uuid());
+      state.tasks.push({
+        id: newId,
+        title,
+        description:desc,
+        urgency,
+        subtasks,
+        attachments: Array.isArray(draftAttachments) ? draftAttachments : [],
+        folderName: String(draftFolderName || ''),
+        section: active,
+        createdAt: new Date().toISOString(),
+        completedAt: null,
+        originSection: null
+      });
+      resetDraft();
+    }
+
+    save();
+    closeModal();
+    render();
+  }
+
+  function completeTask(id){
+    const t=getTask(id);
+    if(!t) return;
+    t.completedAt=new Date().toISOString();
+    if(!t.originSection) t.originSection=t.section;
+    save();
+    render();
+  }
+
+  async function deleteTask(id){
+    const t=getTask(id);
+    if(!t) return;
+
+    const ok = await uiConfirm(`Eliminare definitivamente "${t.title}"?`);
+    if(!ok) return;
+
+    const atts = Array.isArray(t.attachments) ? t.attachments : [];
+    if(atts.length && attachDirHandle){
+      for(const a of atts){
+        if(a && a.taskDir && a.fileName){
+          await deleteFileFromAttachDir(a.taskDir, a.fileName);
+        }
+      }
+      if(String(t.folderName||'').trim()){
+        try{ await attachDirHandle.removeEntry(String(t.folderName), {recursive:true}); }catch{}
+      }
+    }
+
+    state.tasks = state.tasks.filter(x=> String(x.id) !== String(id));
+    save();
+    render();
+  }
+
+  function moveToSection(id, dest){
+    const valid=['offerte','progetti','vario','note','davedere','inattesa'];
+    if(!dest||!valid.includes(dest)) return;
+    const t=getTask(id);
+    if(!t) return;
+    t.section=dest;
+    save();
+    render();
+  }
+
+  async function moveFromStorico(id){
+    const t=getTask(id);
+    if(!t) return;
+
+    const dest = await uiChooseSection(t.originSection || 'offerte');
+    if(!dest) return;
+
+    t.completedAt = null;
+    t.section = dest;
+    save();
+    render();
+  }
+
+  function renderModalAttachments(){
+    const atts = currentModalAttachments();
+    if(!atts.length){
+      attachListEl.innerHTML = `<div class="muted" style="font-size:12px">— Nessun allegato —</div>`;
+      return;
+    }
+
+    attachListEl.innerHTML = atts.map(a=>{
+      const n = escapeHtml(a.name || a.fileName || '');
+      const meta = `${bytesToHuman(a.size||0)}${a.mime ? ' · ' + escapeHtml(a.mime) : ''}`;
+      return `
+        <div class="attach-item" data-att="${escapeHtml(a.id)}">
+          <div class="attach-left">
+            <div class="attach-name" title="${n}">${n}</div>
+            <div class="attach-meta">${meta}</div>
+          </div>
+          <div class="attach-actions">
+            <button type="button" data-act="open" data-id="${escapeHtml(a.id)}">Apri</button>
+            <button type="button" data-act="download" data-id="${escapeHtml(a.id)}">Scarica</button>
+            <button type="button" class="danger" data-act="remove" data-id="${escapeHtml(a.id)}">❌</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    attachListEl.querySelectorAll('button').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const act = btn.dataset.act;
+        const attId = btn.dataset.id;
+        if(!act || !attId) return;
+        await handleModalAttachmentAction(act, attId);
+      });
+    });
+  }
+
+  function findModalAttachmentById(attId){
+    const atts = currentModalAttachments();
+    return atts.find(x=> String(x.id) === String(attId)) || null;
+  }
+
+  function removeModalAttachmentById(attId){
+    if(editingId){
+      const t = getTask(editingId);
+      if(!t) return;
+      t.attachments = (t.attachments||[]).filter(x=> String(x.id) !== String(attId));
+    } else {
+      draftAttachments = (draftAttachments||[]).filter(x=> String(x.id) !== String(attId));
+    }
+  }
+
+  async function handleModalAttachmentAction(act, attId){
+    const a = findModalAttachmentById(attId);
+    if(!a) return;
+
+    if(act === 'remove'){
+      const ok = await uiConfirm(`Rimuovere l’allegato "${a.name || a.fileName}"?`);
+      if(!ok) return;
+
+      if(a.taskDir && a.fileName) await deleteFileFromAttachDir(a.taskDir, a.fileName);
+      removeModalAttachmentById(attId);
+
+      save();
+      render();
+      renderModalAttachments();
+      return;
+    }
+
+    if(act === 'open' || act === 'download'){
+      await openOrDownloadAttachment(a, act);
+    }
+  }
+
+  function uiOverlay(html){
+    const wrap = document.createElement('div');
+    wrap.style.position = 'fixed';
+    wrap.style.inset = '0';
+    wrap.style.zIndex = '2000';
+    wrap.innerHTML = `
+      <div style="position:absolute; inset:0; background:rgba(0,0,0,.72)"></div>
+      <div style="position:relative; max-width:520px; width:calc(100% - 24px); margin:10vh auto 0; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:16px; color:var(--ink); font-family:Tahoma, Arial, sans-serif">
+        ${html}
+      </div>
+    `;
+    const close = ()=> wrap.remove();
+    wrap.addEventListener('click', (e)=>{ if(e.target === wrap.firstElementChild) close(); });
+    document.addEventListener('keydown', function esc(ev){
+      if(ev.key==='Escape'){ close(); document.removeEventListener('keydown', esc); }
+    });
+    document.body.appendChild(wrap);
+    return {wrap, close};
+  }
+
+  function uiConfirm(message){
+    return new Promise((resolve)=>{
+      const {wrap, close} = uiOverlay(`
+        <div style="font-size:13px; color:var(--ink); margin-bottom:14px; white-space:pre-wrap">${escapeHtml(message)}</div>
+        <div style="display:flex; justify-content:flex-end; gap:8px">
+          <button type="button" data-ui="no" style="background:transparent; border:1px solid var(--line); padding:8px 12px; border-radius:10px; font-weight:400; cursor:pointer; color:var(--ink)">Annulla</button>
+          <button type="button" data-ui="yes" style="background:transparent; border:1px solid rgba(239,68,68,.65); padding:8px 12px; border-radius:10px; font-weight:400; cursor:pointer; color:rgba(255,178,178,.92)">❌ Elimina</button>
+        </div>
+      `);
+      wrap.querySelector('[data-ui="no"]').addEventListener('click', ()=>{ close(); resolve(false); });
+      wrap.querySelector('[data-ui="yes"]').addEventListener('click', ()=>{ close(); resolve(true); });
+    });
+  }
+
+  function uiInfo(message){
+    return new Promise((resolve)=>{
+      const {wrap, close} = uiOverlay(`
+        <div style="font-size:13px; color:var(--ink); margin-bottom:14px; white-space:pre-wrap">${escapeHtml(message)}</div>
+        <div style="display:flex; justify-content:flex-end; gap:8px">
+          <button type="button" data-ui="ok" style="background:transparent; border:1px solid var(--line); padding:8px 12px; border-radius:10px; font-weight:400; cursor:pointer; color:var(--ink)">OK</button>
+        </div>
+      `);
+      wrap.querySelector('[data-ui="ok"]').addEventListener('click', ()=>{ close(); resolve(true); });
+    });
+  }
+
+  function uiChooseSection(defaultValue){
+    return new Promise((resolve)=>{
+      const opts = ['offerte','progetti','vario','note','davedere','inattesa'];
+      const buttonsHtml = opts.map(o=>{
+        const label = (LABELS[o] || o).toUpperCase();
+        const isDef = o === defaultValue;
+        return `<button type="button" data-ui="pick" data-val="${o}" style="background:${isDef?'var(--surface-2)':'transparent'}; border:1px solid var(--line); padding:10px 12px; border-radius:12px; font-weight:400; cursor:pointer; color:var(--ink); text-transform:uppercase; letter-spacing:.08em; font-size:12px; text-align:left">${label}</button>`;
+      }).join('');
+
+      const {wrap, close} = uiOverlay(`
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px">
+          <div style="text-transform:uppercase; letter-spacing:.08em; font-size:12px; color:var(--muted)">Sposta task</div>
+          <button type="button" data-ui="x" aria-label="Chiudi" style="background:transparent; border:1px solid var(--line); width:32px; height:32px; border-radius:10px; cursor:pointer; color:var(--ink)">✕</button>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:12px">
+          ${buttonsHtml}
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px">
+          <button type="button" data-ui="cancel" style="background:transparent; border:1px solid var(--line); padding:8px 12px; border-radius:10px; font-weight:400; cursor:pointer; color:var(--ink)">Annulla</button>
+        </div>
+      `);
+
+      const cancel = ()=>{ close(); resolve(null); };
+      wrap.querySelector('[data-ui="cancel"]').addEventListener('click', cancel);
+      wrap.querySelector('[data-ui="x"]').addEventListener('click', cancel);
+
+      wrap.querySelectorAll('[data-ui="pick"]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const v = String(btn.getAttribute('data-val') || '').trim();
+          close();
+          resolve(opts.includes(v) ? v : null);
+        });
+      });
+
+      setTimeout(()=>{
+        const defBtn = wrap.querySelector(`[data-ui="pick"][data-val="${defaultValue}"]`);
+        (defBtn || wrap.querySelector('[data-ui="pick"]'))?.focus?.();
+      }, 0);
+    });
+  }
+
+  (function runSelfTests(){
+    try{
+      console.assert(typeof switchTab === 'function', 'TEST: switchTab deve esistere');
+      console.assert(typeof handlePrint === 'function', 'TEST: handlePrint deve esistere');
+      console.assert(typeof moveFromStorico === 'function', 'TEST: moveFromStorico deve esistere');
+      console.assert(Array.isArray(state.tasks), 'TEST: state.tasks deve essere un array');
+    }catch(e){
+      console.warn('Self-tests falliti:', e);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
